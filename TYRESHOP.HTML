@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tyre Shop & Service Management</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1e293b">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2830/2830305.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .modal { transition: opacity 0.25s ease; }
+        body.modal-active { overflow-x: hidden; overflow-y: visible !important; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <!-- Sidebar & Navigation -->
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <nav class="w-64 bg-slate-800 text-white flex-shrink-0">
+            <div class="p-6 text-2xl font-bold border-b border-slate-700 flex items-center">
+                <i class="fas fa-car-side mr-3"></i> TYRE SHOP
+            </div>
+            <ul class="mt-6">
+                <li>
+                    <a href="#" onclick="switchTab('dashboard')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition active-nav" id="nav-dashboard">
+                        <i class="fas fa-home w-6"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="switchTab('stock')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition" id="nav-stock">
+                        <i class="fas fa-boxes w-6"></i> Stock Management
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="switchTab('billing')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition" id="nav-billing">
+                        <i class="fas fa-file-invoice-dollar w-6"></i> Billing System
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="switchTab('transactions')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition" id="nav-transactions">
+                        <i class="fas fa-history w-6"></i> Transactions
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="switchTab('expenses')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition" id="nav-expenses">
+                        <i class="fas fa-wallet w-6"></i> Daily Expenses
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="switchTab('reports')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition" id="nav-reports">
+                        <i class="fas fa-chart-line w-6"></i> Profit & Loss
+                    </a>
+                </li>
+                <li>
+                    <a href="#" onclick="switchTab('settings')" class="flex items-center py-3 px-6 hover:bg-slate-700 transition" id="nav-settings">
+                        <i class="fas fa-database w-6"></i> Backup & Restore
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8">
+            
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <h2 class="text-3xl font-bold mb-8 text-gray-800">Dashboard Overview</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
+                        <p class="text-gray-500 text-sm font-semibold uppercase">Total Stock Items</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-total-items">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-green-500">
+                        <p class="text-gray-500 text-sm font-semibold uppercase">Total Sales (Today)</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-today-sales">LKR 0.00</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-yellow-500">
+                        <p class="text-gray-500 text-sm font-semibold uppercase">Low Stock Alerts</p>
+                        <p class="text-3xl font-bold text-red-600" id="stat-low-stock">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-purple-500">
+                        <p class="text-gray-500 text-sm font-semibold uppercase">Daily Cash Flow (Net)</p>
+                        <p class="text-3xl font-bold text-gray-800" id="stat-cash-flow">LKR 0.00</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stock Management Tab -->
+            <div id="stock" class="tab-content">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">Tyre Inventory</h2>
+                    <div class="flex gap-2">
+                        <label class="bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 cursor-pointer flex items-center">
+                            <i class="fas fa-file-excel mr-2"></i> Import Excel
+                            <input type="file" id="excelInput" class="hidden" accept=".xlsx, .xls" onchange="importFromExcel(event)">
+                        </label>
+                        <button onclick="openModal('addTyreModal')" class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 flex items-center">
+                            <i class="fas fa-plus mr-2"></i> Add New Tyre
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="p-4 border-b">
+                        <input type="text" id="stockSearch" onkeyup="renderStockTable()" placeholder="Search by type or size..." class="w-full md:w-1/3 px-4 py-2 border rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-700 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 font-semibold">Tyre Type</th>
+                                <th class="py-3 px-6 font-semibold">Size</th>
+                                <th class="py-3 px-6 font-semibold">Stock</th>
+                                <th class="py-3 px-6 font-semibold">Price (LKR)</th>
+                                <th class="py-3 px-6 font-semibold">Discount</th>
+                                <th class="py-3 px-6 font-semibold">Best Price</th>
+                                <th class="py-3 px-6 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-table-body" class="text-gray-600 text-sm">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Billing System Tab -->
+            <div id="billing" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">New Bill</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Billing Form -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white p-6 rounded-lg shadow-sm mb-6">
+                            <h3 class="text-lg font-bold mb-4 border-b pb-2">Customer Info</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input type="text" id="cust-name" placeholder="Customer Name" class="w-full px-4 py-2 border rounded">
+                                <input type="text" id="cust-phone" placeholder="Phone Number" class="w-full px-4 py-2 border rounded">
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-lg shadow-sm mb-6">
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 border-b pb-2 gap-4">
+                                <h3 class="text-lg font-bold">Select Items</h3>
+                                <div class="flex flex-wrap gap-2 w-full md:w-auto items-center">
+                                    <select id="bill-select-type" onchange="populateBillSizes()" class="px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[150px]">
+                                        <option value="">Select Type</option>
+                                    </select>
+                                    <select id="bill-select-size" onchange="updateBillStockDisplay()" class="px-4 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[150px]">
+                                        <option value="">Select Size</option>
+                                    </select>
+                                    <div id="bill-stock-display" class="text-sm font-bold px-3 py-2 bg-blue-50 rounded text-blue-700 hidden">
+                                        Stock: 0
+                                    </div>
+                                    <button onclick="addSelectedToBill()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                                        <i class="fas fa-plus"></i> Add
+                                    </button>
+                                </div>
+                            </div>
+                            <table class="w-full text-left mb-4">
+                                <thead>
+                                    <tr class="text-gray-600 border-b">
+                                        <th class="py-2">Item</th>
+                                        <th class="py-2">Price</th>
+                                        <th class="py-2">Qty</th>
+                                        <th class="py-2">Total</th>
+                                        <th class="py-2">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bill-items-body">
+                                    <!-- Bill items injected by JS -->
+                                </tbody>
+                            </table>
+                            <div class="flex items-center gap-4 mt-4 p-4 bg-gray-50 rounded">
+                                <input type="text" id="service-desc" placeholder="Service (e.g. Wheel Balancing)" class="flex-1 px-4 py-2 border rounded">
+                                <input type="number" id="service-price" placeholder="Fee (LKR)" class="w-32 px-4 py-2 border rounded">
+                                <button onclick="addServiceToBill()" class="bg-gray-800 text-white px-4 py-2 rounded hover:bg-black">Add Service</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary & Checkout -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white p-6 rounded-lg shadow-md sticky top-8">
+                            <h3 class="text-xl font-bold mb-6 border-b pb-2 text-center">Summary</h3>
+                            <div class="space-y-4 mb-6">
+                                <div class="flex justify-between">
+                                    <span>Subtotal:</span>
+                                    <span id="bill-subtotal" class="font-semibold text-lg">LKR 0.00</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Discount (%):</span>
+                                    <input type="number" id="bill-discount" value="0" onchange="calculateBillTotal()" class="w-16 border rounded px-1 text-right">
+                                </div>
+                                <div class="flex justify-between pt-4 border-t border-dashed">
+                                    <span class="text-xl font-bold">Total:</span>
+                                    <span id="bill-total" class="text-xl font-bold text-green-600">LKR 0.00</span>
+                                </div>
+                            </div>
+                            <button onclick="finalizeBill()" class="w-full bg-green-600 text-white py-3 rounded-lg font-bold text-lg hover:bg-green-700 transition flex items-center justify-center">
+                                <i class="fas fa-check-circle mr-2"></i> COMPLETE ORDER
+                            </button>
+                            <button onclick="clearBill()" class="w-full mt-4 text-gray-500 hover:text-red-500 text-sm">Clear Form</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transactions Tab -->
+            <div id="transactions" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Transaction History</h2>
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-700 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 font-semibold">Date</th>
+                                <th class="py-3 px-6 font-semibold">Invoice #</th>
+                                <th class="py-3 px-6 font-semibold">Customer</th>
+                                <th class="py-3 px-6 font-semibold">Items</th>
+                                <th class="py-3 px-6 font-semibold">Total (LKR)</th>
+                                <th class="py-3 px-6 font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transaction-table-body" class="text-gray-600 text-sm">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Expenses Tab -->
+            <div id="expenses" class="tab-content">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">Daily Expenses</h2>
+                    <button onclick="openModal('addExpenseModal')" class="bg-red-600 text-white px-4 py-2 rounded shadow hover:bg-red-700 flex items-center">
+                        <i class="fas fa-minus-circle mr-2"></i> Record Expense
+                    </button>
+                </div>
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-700 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 font-semibold">Date</th>
+                                <th class="py-3 px-6 font-semibold">Description</th>
+                                <th class="py-3 px-6 font-semibold">Category</th>
+                                <th class="py-3 px-6 font-semibold">Amount (LKR)</th>
+                                <th class="py-3 px-6 font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expense-table-body" class="text-gray-600 text-sm">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="reports" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Profit & Loss Report</h2>
+                <div class="bg-white p-6 rounded-lg shadow-sm mb-8">
+                    <div class="flex flex-wrap items-end gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">Start Date</label>
+                            <input type="date" id="report-start" class="border rounded px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-600 mb-1">End Date</label>
+                            <input type="date" id="report-end" class="border rounded px-3 py-2">
+                        </div>
+                        <button onclick="generateReport()" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Generate Report</button>
+                    </div>
+                </div>
+
+                <div id="report-results" class="hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                        <!-- Revenue & COGS -->
+                        <div class="bg-white p-8 rounded-lg shadow-md border-t-4 border-green-500">
+                            <h3 class="text-xl font-bold mb-6 text-gray-800 border-b pb-2">Trading Account</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Total Sales (Revenue):</span>
+                                    <span id="rep-revenue" class="font-bold text-xl text-green-600">LKR 0.00</span>
+                                </div>
+                                <div class="flex justify-between items-center text-red-500">
+                                    <span class="text-gray-600">Cost of Goods Sold (COGS):</span>
+                                    <span id="rep-cogs" class="font-bold">LKR 0.00</span>
+                                </div>
+                                <div class="flex justify-between items-center pt-4 border-t border-dashed">
+                                    <span class="text-lg font-bold">Gross Profit:</span>
+                                    <span id="rep-gross" class="text-lg font-bold text-blue-600">LKR 0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Expenses & Net Profit -->
+                        <div class="bg-white p-8 rounded-lg shadow-md border-t-4 border-red-500">
+                            <h3 class="text-xl font-bold mb-6 text-gray-800 border-b pb-2">Profit & Loss Account</h3>
+                            <div class="space-y-4">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Gross Profit (from above):</span>
+                                    <span id="rep-gross-copy" class="font-bold">LKR 0.00</span>
+                                </div>
+                                <div class="flex justify-between items-center text-red-500">
+                                    <span class="text-gray-600">Total Operating Expenses:</span>
+                                    <span id="rep-expenses" class="font-bold">LKR 0.00</span>
+                                </div>
+                                <div class="flex justify-between items-center pt-4 border-t-2">
+                                    <span class="text-2xl font-black">NET PROFIT:</span>
+                                    <span id="rep-net" class="text-2xl font-black text-green-700">LKR 0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings / Backup Tab -->
+            <div id="settings" class="tab-content">
+                <h2 class="text-3xl font-bold mb-6 text-gray-800">Database & Backup Management</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Backup & Restore -->
+                    <div class="bg-white p-8 rounded-lg shadow-md border-t-4 border-blue-500">
+                        <h3 class="text-xl font-bold mb-4 flex items-center">
+                            <i class="fas fa-save mr-2 text-blue-500"></i> Full System Backup
+                        </h3>
+                        <p class="text-gray-600 mb-6">Download your entire database (Stock, Transactions, Expenses) as a single file to keep it safe on your computer.</p>
+                        <div class="flex flex-col gap-4">
+                            <button onclick="exportFullBackup()" class="bg-blue-600 text-white py-3 px-6 rounded-lg font-bold hover:bg-blue-700 flex items-center justify-center">
+                                <i class="fas fa-download mr-2"></i> DOWNLOAD DATABASE (.JSON)
+                            </button>
+                            <label class="bg-gray-100 border-2 border-dashed border-gray-300 py-3 px-6 rounded-lg font-bold hover:bg-gray-200 flex items-center justify-center cursor-pointer text-gray-700">
+                                <i class="fas fa-upload mr-2"></i> RESTORE FROM BACKUP (.JSON)
+                                <input type="file" id="restoreInput" class="hidden" accept=".json" onchange="importFullBackup(event)">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Excel Exports -->
+                    <div class="bg-white p-8 rounded-lg shadow-md border-t-4 border-green-500">
+                        <h3 class="text-xl font-bold mb-4 flex items-center">
+                            <i class="fas fa-file-excel mr-2 text-green-500"></i> Office Exports
+                        </h3>
+                        <p class="text-gray-600 mb-6">Export your data into Excel files for detailed analysis or offline viewing in your folders.</p>
+                        <div class="flex flex-col gap-4">
+                            <button onclick="exportStockToExcel()" class="bg-green-600 text-white py-3 px-6 rounded-lg font-bold hover:bg-green-700 flex items-center justify-center">
+                                <i class="fas fa-boxes mr-2"></i> EXPORT STOCK TO EXCEL
+                            </button>
+                            <button onclick="exportTransactionsToExcel()" class="bg-green-700 text-white py-3 px-6 rounded-lg font-bold hover:bg-green-800 flex items-center justify-center">
+                                <i class="fas fa-history mr-2"></i> EXPORT TRANSACTIONS TO EXCEL
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Clear Data -->
+                    <div class="bg-white p-8 rounded-lg shadow-md border-t-4 border-red-500 md:col-span-2">
+                        <h3 class="text-xl font-bold mb-4 text-red-600">Danger Zone</h3>
+                        <p class="text-gray-600 mb-4">Warning: These actions cannot be undone. Always download a backup first.</p>
+                        <button onclick="clearAllData()" class="bg-red-50 text-red-600 border border-red-200 py-2 px-6 rounded hover:bg-red-600 hover:text-white transition">
+                            DELETE ALL DATA & RESET SYSTEM
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Tyre Modal -->
+    <div id="addTyreModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-50"></div>
+        <div class="modal-container bg-white w-11/12 md:max-w-md mx-auto rounded shadow-lg z-50 overflow-y-auto">
+            <div class="modal-content py-4 text-left px-6">
+                <div class="flex justify-between items-center pb-3">
+                    <p class="text-2xl font-bold" id="tyreModalTitle">Add New Tyre</p>
+                    <div class="modal-close cursor-pointer z-50" onclick="closeModal('addTyreModal')">
+                        <i class="fas fa-times"></i>
+                    </div>
+                </div>
+                <form id="tyre-form">
+                    <input type="hidden" id="tyre-id">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Tyre Type</label>
+                        <input type="text" id="input-type" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="e.g. DSI, CEAT" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Size</label>
+                        <input type="text" id="input-size" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="e.g. 100.90.10" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Cost Price (Buying)</label>
+                            <input type="number" id="input-cost" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" value="0" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Selling Price (LKR)</label>
+                            <input type="number" id="input-price" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" value="0" required onkeyup="updateBestPrice()">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Initial Stock</label>
+                            <input type="number" id="input-stock" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" value="0" required>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Discount (%)</label>
+                            <input type="number" id="input-discount" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" value="0" onkeyup="updateBestPrice()">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2">Best Price</label>
+                            <input type="number" id="input-best-price" class="shadow appearance-none border rounded w-full py-2 px-3 bg-gray-100" readonly>
+                        </div>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="button" onclick="saveTyre()" class="px-4 bg-blue-500 p-3 rounded-lg text-white hover:bg-blue-400">Save Tyre</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Expense Modal -->
+    <div id="addExpenseModal" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-50"></div>
+        <div class="modal-container bg-white w-11/12 md:max-w-md mx-auto rounded shadow-lg z-50 overflow-y-auto">
+            <div class="modal-content py-4 text-left px-6">
+                <div class="flex justify-between items-center pb-3">
+                    <p class="text-2xl font-bold">Record Expense</p>
+                    <div class="modal-close cursor-pointer z-50" onclick="closeModal('addExpenseModal')">
+                        <i class="fas fa-times"></i>
+                    </div>
+                </div>
+                <form id="expense-form">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Date</label>
+                        <input type="date" id="exp-date" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Description</label>
+                        <input type="text" id="exp-desc" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" placeholder="e.g. Electricity, Rent, Staff Salary" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Category</label>
+                        <select id="exp-cat" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700">
+                            <option>Utility</option>
+                            <option>Rent</option>
+                            <option>Salary</option>
+                            <option>Stock Purchase</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Amount (LKR)</label>
+                        <input type="number" id="exp-amount" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required>
+                    </div>
+                    <div class="flex justify-end pt-2">
+                        <button type="button" onclick="saveExpense()" class="px-4 bg-red-500 p-3 rounded-lg text-white hover:bg-red-400">Save Expense</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Section -->
+    <script>
+        // State Management
+        let stock = JSON.parse(localStorage.getItem('tyre_stock')) || [
+            { id: 1, type: 'DSI', size: '100.90.10', stock: 5, cost_price: 3500, price: 5000, discount: 12, best_price: 4400 },
+            { id: 2, type: 'DSI', size: '80.100.12', stock: 6, cost_price: 2100, price: 3000, discount: 0, best_price: 3000 },
+            { id: 3, type: 'CEAT', size: '500.12', stock: 7, cost_price: 250, price: 355, discount: 0, best_price: 355 },
+            { id: 4, type: 'CEAT', size: '100.90.10', stock: 2, cost_price: 5200, price: 7400, discount: 0, best_price: 7400 },
+            { id: 5, type: 'CEAT', size: '80.100.12', stock: 3, cost_price: 450, price: 620, discount: 0, best_price: 620 }
+        ];
+
+        let transactions = JSON.parse(localStorage.getItem('tyre_transactions')) || [];
+        let expenses = JSON.parse(localStorage.getItem('tyre_expenses')) || [];
+        let currentBill = [];
+
+        // App Initialization
+        window.onload = () => {
+            renderStockTable();
+            renderTransactionTable();
+            renderExpenseTable();
+            updateDashboard();
+            populateBillTypes();
+        };
+
+        // Utility: Save to LocalStorage
+        function saveData() {
+            localStorage.setItem('tyre_stock', JSON.stringify(stock));
+            localStorage.setItem('tyre_transactions', JSON.stringify(transactions));
+            localStorage.setItem('tyre_expenses', JSON.stringify(expenses));
+            updateDashboard();
+            populateBillTypes();
+        }
+
+        // Navigation
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('nav a').forEach(link => link.classList.remove('bg-slate-700'));
+            document.getElementById('nav-' + tabId).classList.add('bg-slate-700');
+        }
+
+        // Dashboard Updates
+        function updateDashboard() {
+            document.getElementById('stat-total-items').innerText = stock.reduce((acc, item) => acc + item.stock, 0);
+            
+            const todayStr = new Date().toLocaleDateString();
+            const todaySales = transactions
+                .filter(t => new Date(t.date).toLocaleDateString() === todayStr)
+                .reduce((acc, t) => acc + t.total, 0);
+            document.getElementById('stat-today-sales').innerText = 'LKR ' + todaySales.toLocaleString();
+
+            const todayExp = expenses
+                .filter(e => new Date(e.date).toLocaleDateString() === todayStr)
+                .reduce((acc, e) => acc + e.amount, 0);
+            
+            const netCashFlow = todaySales - todayExp;
+            const cashFlowEl = document.getElementById('stat-cash-flow');
+            cashFlowEl.innerText = 'LKR ' + netCashFlow.toLocaleString();
+            cashFlowEl.className = `text-3xl font-bold ${netCashFlow >= 0 ? 'text-green-600' : 'text-red-600'}`;
+
+            const lowStockCount = stock.filter(item => item.stock < 5).length;
+            document.getElementById('stat-low-stock').innerText = lowStockCount;
+        }
+
+        // Stock Management
+        function renderStockTable() {
+            const query = document.getElementById('stockSearch').value.toLowerCase();
+            const tbody = document.getElementById('stock-table-body');
+            tbody.innerHTML = '';
+
+            stock.filter(item => item.type.toLowerCase().includes(query) || item.size.includes(query))
+                .forEach(item => {
+                    const row = `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="py-3 px-6">${item.type}</td>
+                            <td class="py-3 px-6">${item.size}</td>
+                            <td class="py-3 px-6 font-bold ${item.stock < 5 ? 'text-red-500' : 'text-gray-800'}">${item.stock}</td>
+                            <td class="py-3 px-6">${item.price.toLocaleString()}</td>
+                            <td class="py-3 px-6">${item.discount}%</td>
+                            <td class="py-3 px-6 font-bold">LKR ${item.best_price.toLocaleString()}</td>
+                            <td class="py-3 px-6 flex space-x-2">
+                                <button onclick="editTyre(${item.id})" class="text-blue-500 hover:text-blue-700"><i class="fas fa-edit"></i></button>
+                                <button onclick="deleteTyre(${item.id})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+        }
+
+        function updateBestPrice() {
+            const price = parseFloat(document.getElementById('input-price').value) || 0;
+            const discount = parseFloat(document.getElementById('input-discount').value) || 0;
+            const bestPrice = price - (price * (discount / 100));
+            document.getElementById('input-best-price').value = bestPrice.toFixed(2);
+        }
+
+        function saveTyre() {
+            const id = document.getElementById('tyre-id').value;
+            const tyreData = {
+                id: id ? parseInt(id) : Date.now(),
+                type: document.getElementById('input-type').value,
+                size: document.getElementById('input-size').value,
+                stock: parseInt(document.getElementById('input-stock').value),
+                cost_price: parseFloat(document.getElementById('input-cost').value || 0),
+                price: parseFloat(document.getElementById('input-price').value),
+                discount: parseFloat(document.getElementById('input-discount').value),
+                best_price: parseFloat(document.getElementById('input-best-price').value)
+            };
+
+            if (id) {
+                const index = stock.findIndex(i => i.id === parseInt(id));
+                stock[index] = tyreData;
+            } else {
+                stock.push(tyreData);
+            }
+
+            saveData();
+            renderStockTable();
+            closeModal('addTyreModal');
+            document.getElementById('tyre-form').reset();
+        }
+
+        function editTyre(id) {
+            const item = stock.find(i => i.id === id);
+            document.getElementById('tyreModalTitle').innerText = 'Edit Tyre';
+            document.getElementById('tyre-id').value = item.id;
+            document.getElementById('input-type').value = item.type;
+            document.getElementById('input-size').value = item.size;
+            document.getElementById('input-stock').value = item.stock;
+            document.getElementById('input-cost').value = item.cost_price || 0;
+            document.getElementById('input-price').value = item.price;
+            document.getElementById('input-discount').value = item.discount;
+            document.getElementById('input-best-price').value = item.best_price;
+            openModal('addTyreModal');
+        }
+
+        function deleteTyre(id) {
+            if (confirm('Are you sure you want to delete this tyre from inventory?')) {
+                stock = stock.filter(i => i.id !== id);
+                saveData();
+                renderStockTable();
+            }
+        }
+
+        // Billing System Logic
+        function populateBillTypes() {
+            const typeSelect = document.getElementById('bill-select-type');
+            if (!typeSelect) return;
+            
+            const currentType = typeSelect.value;
+            const types = [...new Set(stock.map(item => item.type))].sort();
+            
+            typeSelect.innerHTML = '<option value="">Select Type</option>' + 
+                types.map(t => `<option value="${t}" ${t === currentType ? 'selected' : ''}>${t}</option>`).join('');
+            
+            populateBillSizes();
+        }
+
+        function populateBillSizes() {
+            const typeSelect = document.getElementById('bill-select-type');
+            const sizeSelect = document.getElementById('bill-select-size');
+            const selectedType = typeSelect.value;
+
+            if (!selectedType) {
+                sizeSelect.innerHTML = '<option value="">Select Size</option>';
+                sizeSelect.disabled = true;
+                return;
+            }
+
+            sizeSelect.disabled = false;
+            const sizes = stock
+                .filter(item => item.type === selectedType)
+                .map(item => item.size)
+                .sort();
+
+            sizeSelect.innerHTML = '<option value="">Select Size</option>' + 
+                sizes.map(s => `<option value="${s}">${s}</option>`).join('');
+            
+            updateBillStockDisplay();
+        }
+
+        function updateBillStockDisplay() {
+            const type = document.getElementById('bill-select-type').value;
+            const size = document.getElementById('bill-select-size').value;
+            const display = document.getElementById('bill-stock-display');
+
+            if (!type || !size) {
+                display.classList.add('hidden');
+                return;
+            }
+
+            const item = stock.find(i => i.type === type && i.size === size);
+            if (item) {
+                display.innerText = `Available: ${item.stock}`;
+                display.classList.remove('hidden');
+                if (item.stock < 5) display.className = "text-sm font-bold px-3 py-2 bg-red-50 rounded text-red-700";
+                else display.className = "text-sm font-bold px-3 py-2 bg-blue-50 rounded text-blue-700";
+            } else {
+                display.classList.add('hidden');
+            }
+        }
+
+        function addSelectedToBill() {
+            const type = document.getElementById('bill-select-type').value;
+            const size = document.getElementById('bill-select-size').value;
+
+            if (!type || !size) {
+                alert('Please select both Type and Size');
+                return;
+            }
+
+            const item = stock.find(i => i.type === type && i.size === size);
+            if (item) {
+                addToBill(item.id);
+            }
+        }
+
+        function addToBill(id) {
+            const item = stock.find(i => i.id === id);
+            if (item.stock <= 0) { alert('Out of stock!'); return; }
+
+            const existing = currentBill.find(i => i.id === id && i.type === 'tyre');
+            if (existing) {
+                if (existing.qty < item.stock) existing.qty++;
+                else alert('Insufficient stock!');
+            } else {
+                currentBill.push({
+                    id: item.id,
+                    type: 'tyre',
+                    label: `${item.type} (${item.size})`,
+                    cost: item.cost_price || 0,
+                    price: item.best_price,
+                    qty: 1
+                });
+            }
+            document.getElementById('bill-select-type').value = '';
+            populateBillSizes();
+            renderBill();
+        }
+
+        function addServiceToBill() {
+            const desc = document.getElementById('service-desc').value;
+            const price = parseFloat(document.getElementById('service-price').value);
+            if (!desc || !price) return;
+
+            currentBill.push({
+                id: Date.now(),
+                type: 'service',
+                label: desc,
+                price: price,
+                qty: 1
+            });
+            document.getElementById('service-desc').value = '';
+            document.getElementById('service-price').value = '';
+            renderBill();
+        }
+
+        function removeFromBill(index) {
+            currentBill.splice(index, 1);
+            renderBill();
+        }
+
+        function renderBill() {
+            const tbody = document.getElementById('bill-items-body');
+            tbody.innerHTML = '';
+            let subtotal = 0;
+
+            currentBill.forEach((item, index) => {
+                const total = item.price * item.qty;
+                subtotal += total;
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="py-2">${item.label}</td>
+                        <td class="py-2">LKR ${item.price.toLocaleString()}</td>
+                        <td class="py-2">${item.qty}</td>
+                        <td class="py-2">LKR ${total.toLocaleString()}</td>
+                        <td class="py-2"><button onclick="removeFromBill(${index})" class="text-red-500">X</button></td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('bill-subtotal').innerText = 'LKR ' + subtotal.toLocaleString();
+            calculateBillTotal();
+        }
+
+        function calculateBillTotal() {
+            const subtotalText = document.getElementById('bill-subtotal').innerText.replace('LKR ', '').replace(/,/g, '');
+            const subtotal = parseFloat(subtotalText) || 0;
+            const discount = parseFloat(document.getElementById('bill-discount').value) || 0;
+            const total = subtotal - (subtotal * (discount / 100));
+            document.getElementById('bill-total').innerText = 'LKR ' + total.toLocaleString();
+        }
+
+        function finalizeBill() {
+            if (currentBill.length === 0) { alert('Add items to the bill first!'); return; }
+            
+            const totalText = document.getElementById('bill-total').innerText.replace('LKR ', '').replace(/,/g, '');
+            const total = parseFloat(totalText);
+
+            // Update Stock
+            currentBill.forEach(billItem => {
+                if (billItem.type === 'tyre') {
+                    const stockItem = stock.find(s => s.id === billItem.id);
+                    if (stockItem) stockItem.stock -= billItem.qty;
+                }
+            });
+
+            // Record Transaction
+            const transaction = {
+                id: 'INV-' + Date.now().toString().slice(-6),
+                date: new Date().toISOString(),
+                customer: document.getElementById('cust-name').value || 'Walk-in',
+                phone: document.getElementById('cust-phone').value || '-',
+                items: currentBill.map(i => `${i.label} (x${i.qty})`).join(', '),
+                total: total,
+                cogs: currentBill.reduce((acc, i) => acc + (i.cost || 0) * i.qty, 0)
+            };
+            transactions.unshift(transaction);
+
+            saveData();
+            alert('Bill generated successfully!');
+            clearBill();
+            renderStockTable();
+            renderTransactionTable();
+            switchTab('transactions');
+        }
+
+        function clearBill() {
+            currentBill = [];
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('bill-discount').value = 0;
+            renderBill();
+        }
+
+        // Transactions
+        function renderTransactionTable() {
+            const tbody = document.getElementById('transaction-table-body');
+            tbody.innerHTML = '';
+
+            transactions.forEach(t => {
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-3 px-6">${new Date(t.date).toLocaleDateString()}</td>
+                        <td class="py-3 px-6 font-mono font-bold">${t.id}</td>
+                        <td class="py-3 px-6">${t.customer}</td>
+                        <td class="py-3 px-6 truncate max-w-xs">${t.items}</td>
+                        <td class="py-3 px-6 font-bold text-green-600">LKR ${t.total.toLocaleString()}</td>
+                        <td class="py-3 px-6">
+                            <button onclick="alert('Printing logic would go here...')" class="text-blue-500"><i class="fas fa-print"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Modal Utilities
+        function openModal(id) {
+            document.getElementById(id).classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+            if (id === 'addTyreModal' && !document.getElementById('tyre-id').value) {
+                document.getElementById('tyreModalTitle').innerText = 'Add New Tyre';
+                document.getElementById('tyre-form').reset();
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('opacity-0', 'pointer-events-none');
+            document.body.classList.remove('modal-active');
+            document.getElementById('tyre-id').value = '';
+            if (id === 'addExpenseModal') document.getElementById('expense-form').reset();
+        }
+
+        // Expenses Logic
+        function renderExpenseTable() {
+            const tbody = document.getElementById('expense-table-body');
+            tbody.innerHTML = '';
+            expenses.forEach((e, index) => {
+                tbody.innerHTML += `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="py-3 px-6">${new Date(e.date).toLocaleDateString()}</td>
+                        <td class="py-3 px-6">${e.desc}</td>
+                        <td class="py-3 px-6"><span class="bg-gray-200 px-2 py-1 rounded text-xs">${e.cat}</span></td>
+                        <td class="py-3 px-6 font-bold text-red-600">LKR ${e.amount.toLocaleString()}</td>
+                        <td class="py-3 px-6">
+                            <button onclick="deleteExpense(${index})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function saveExpense() {
+            const date = document.getElementById('exp-date').value;
+            const desc = document.getElementById('exp-desc').value;
+            const cat = document.getElementById('exp-cat').value;
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+
+            if (!date || !desc || !amount) { alert('Please fill all fields'); return; }
+
+            expenses.unshift({ date, desc, cat, amount });
+            saveData();
+            renderExpenseTable();
+            closeModal('addExpenseModal');
+        }
+
+        function deleteExpense(index) {
+            if (confirm('Delete this expense record?')) {
+                expenses.splice(index, 1);
+                saveData();
+                renderExpenseTable();
+            }
+        }
+
+        // Reporting Logic
+        function generateReport() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+
+            if (!start || !end) { alert('Please select date range'); return; }
+
+            const startDate = new Date(start);
+            startDate.setHours(0,0,0,0);
+            const endDate = new Date(end);
+            endDate.setHours(23,59,59,999);
+
+            const filteredSales = transactions.filter(t => {
+                const d = new Date(t.date);
+                return d >= startDate && d <= endDate;
+            });
+
+            const filteredExp = expenses.filter(e => {
+                const d = new Date(e.date);
+                return d >= startDate && d <= endDate;
+            });
+
+            const totalRevenue = filteredSales.reduce((acc, t) => acc + t.total, 0);
+            const totalCOGS = filteredSales.reduce((acc, t) => acc + (t.cogs || 0), 0);
+            const totalExpenses = filteredExp.reduce((acc, e) => acc + e.amount, 0);
+
+            const grossProfit = totalRevenue - totalCOGS;
+            const netProfit = grossProfit - totalExpenses;
+
+            // UI Update
+            document.getElementById('rep-revenue').innerText = 'LKR ' + totalRevenue.toLocaleString();
+            document.getElementById('rep-cogs').innerText = 'LKR ' + totalCOGS.toLocaleString();
+            document.getElementById('rep-gross').innerText = 'LKR ' + grossProfit.toLocaleString();
+            document.getElementById('rep-gross-copy').innerText = 'LKR ' + grossProfit.toLocaleString();
+            document.getElementById('rep-expenses').innerText = 'LKR ' + totalExpenses.toLocaleString();
+            
+            const netEl = document.getElementById('rep-net');
+            netEl.innerText = 'LKR ' + netProfit.toLocaleString();
+            netEl.className = `text-2xl font-black ${netProfit >= 0 ? 'text-green-700' : 'text-red-700'}`;
+
+            document.getElementById('report-results').classList.remove('hidden');
+        }
+
+        // Database Management (Backup/Restore/Export)
+        function exportFullBackup() {
+            const data = {
+                stock: stock,
+                transactions: transactions,
+                expenses: expenses,
+                version: "1.0",
+                timestamp: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TyreShop_Backup_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importFullBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!confirm("This will replace all current data with the backup file. Continue?")) {
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.stock && data.transactions) {
+                        stock = data.stock;
+                        transactions = data.transactions;
+                        expenses = data.expenses || [];
+                        saveData();
+                        location.reload(); // Refresh to update all views
+                    } else {
+                        alert("Invalid backup file format.");
+                    }
+                } catch (err) {
+                    alert("Error reading backup file: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function exportStockToExcel() {
+            const ws = XLSX.utils.json_to_sheet(stock);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+            XLSX.writeFile(wb, `Tyre_Stock_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        function exportTransactionsToExcel() {
+            // Clean transactions for Excel
+            const cleanData = transactions.map(t => ({
+                'Invoice #': t.id,
+                'Date': new Date(t.date).toLocaleString(),
+                'Customer': t.customer,
+                'Phone': t.phone,
+                'Items': t.items,
+                'Total (LKR)': t.total,
+                'Cost of Goods': t.cogs
+            }));
+            const ws = XLSX.utils.json_to_sheet(cleanData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Sales History");
+            XLSX.writeFile(wb, `Transactions_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        function clearAllData() {
+            const password = prompt("DANGER: Enter the system password to DELETE ALL DATA:");
+            if (password !== "admin123") {
+                alert("Incorrect password. Action cancelled.");
+                return;
+            }
+            if (confirm("ARE YOU ABSOLUTELY SURE? This will delete all stock, transactions, and expenses forever.")) {
+                if (confirm("Final confirmation: This action IS PERMANENT.")) {
+                    localStorage.clear();
+                    location.reload();
+                }
+            }
+        }
+
+        // Excel Import Logic (Updated to handle Cost Price if available)
+        function importFromExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                
+                // Convert to JSON
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                
+                if (jsonData.length === 0) {
+                    alert('Excel sheet is empty or invalid.');
+                    return;
+                }
+
+                // Map Excel columns to our system fields
+                // Expected headers: TYRE TYPE, TYRE SIZE, STOCK, PRICE, DISCOUNT, COST
+                let importedCount = 0;
+                jsonData.forEach(row => {
+                    const type = row['TYRE TYPE'] || row['Type'];
+                    const size = row['TYRE SIZE'] || row['Size'];
+                    
+                    if (type && size) {
+                        const price = parseFloat(row['PRICE'] || row['Price'] || 0);
+                        const cost = parseFloat(row['COST'] || row['Cost Price'] || row['Cost'] || 0);
+                        const discountStr = String(row['DISCOUNT'] || row['Discount'] || '0').replace('%', '');
+                        const discount = parseFloat(discountStr);
+                        const bestPrice = price - (price * (discount / 100));
+
+                        stock.push({
+                            id: Date.now() + Math.random(),
+                            type: String(type),
+                            size: String(size),
+                            stock: parseInt(row['STOCK'] || row['Stock'] || 0),
+                            cost_price: cost,
+                            price: price,
+                            discount: discount,
+                            best_price: bestPrice
+                        });
+                        importedCount++;
+                    }
+                });
+
+                if (importedCount > 0) {
+                    saveData();
+                    renderStockTable();
+                    alert(`Successfully imported ${importedCount} items from Excel.`);
+                } else {
+                    alert('No valid items found. Please ensure headers match: "TYRE TYPE", "TYRE SIZE", "STOCK", "PRICE", "DISCOUNT"');
+                }
+                event.target.value = ''; // Reset input
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(reg => console.log('Service Worker registered', reg))
+                    .catch(err => console.log('Service Worker registration failed', err));
+            });
+        }
+    </script>
+</body>
+</html>

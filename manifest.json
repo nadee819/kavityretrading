@@ -1,0 +1,17 @@
+{
+  "name": "Tyre Shop & Service Management",
+  "short_name": "TyreShop",
+  "description": "Inventory and Billing System for Tyre Shops",
+  "start_url": "TYRESHOP.HTML",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2830/2830305.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
